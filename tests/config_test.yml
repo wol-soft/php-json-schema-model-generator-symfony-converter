@@ -1,27 +1,29 @@
 framework:
   test: true
-  session:
-    storage_id: session.storage.mock_file
+  http_method_override: false
+  handle_all_throwables: true
+  php_errors:
+    log: true
   router:
     resource: "%kernel.project_dir%/tests/routing.yml"
-
-sensio_framework_extra:
-  request:
-    converters: true
-    auto_convert: true
+    utf8: true
 
 services:
   _defaults:
     autowire: true
     autoconfigure: true
 
+  # The expected exceptions would be logged to the output of the tests
+  logger:
+    class: Psr\Log\NullLogger
+
+  # Registers the generated models as services as well, like the default configuration of a symfony application
   App\:
     resource: 'App/*'
+    exclude: 'App/Event'
 
-  App\Controller\:
-    resource: 'App/Controller'
-    tags: ['controller.service_arguments']
-
-  App\Event\ExceptionListener:
-    tags:
-      - { name: kernel.event_listener, event: kernel.exception, method: onKernelException }
+when@test:
+  services:
+    App\Event\ExceptionListener:
+      tags:
+        - { name: kernel.event_listener, event: kernel.exception, method: onKernelException }

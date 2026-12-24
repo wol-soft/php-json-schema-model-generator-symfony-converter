@@ -1,4 +1,8 @@
 /tests/App/Model/
+/tests/App/SingleErrorModel/
 /vendor/
+/build/
 .idea
+.phpunit.cache
+.phpunit.result.cache
 composer.lock
