@@ -72,43 +72,42 @@ class JSONModelValueResolverTest extends TestCase
         ];
     }
 
-    /**
-     * @param class-string<Throwable>|null $expectedPrevious
-     */
-    #[DataProvider('invalidBodyDataProvider')]
-    public function testBodyWhichIsNoJsonObjectIsRejected(
-        string $body,
-        string $expectedMessage,
-        ?string $expectedPrevious = null,
-    ): void {
+    #[DataProvider('malformedBodyDataProvider')]
+    public function testMalformedBodyIsRejected(string $body): void
+    {
+        $exception = $this->getResolveException(Person::class, $body);
+
+        $this->assertSame(400, $exception->getStatusCode());
+        $this->assertInstanceOf(JsonException::class, $exception->getPrevious());
+        // The reason is provided by PHP, since PHP 8.6 it contains the location of the error
+        $this->assertMatchesRegularExpression(
+            '/^Invalid request body: malformed JSON \(Syntax error( near location \d+:\d+)?\)$/',
+            $exception->getMessage(),
+        );
+    }
+
+    public static function malformedBodyDataProvider(): array
+    {
+        return [
+            'Unclosed object' => ['{broken'],
+            'Only whitespace' => [' '],
+            'Form data' => ['name=Walter&age=42'],
+        ];
+    }
+
+    #[DataProvider('noObjectBodyDataProvider')]
+    public function testBodyWhichIsNoJsonObjectIsRejected(string $body, string $expectedMessage): void
+    {
         $exception = $this->getResolveException(Person::class, $body);
 
         $this->assertSame(400, $exception->getStatusCode());
         $this->assertSame($expectedMessage, $exception->getMessage());
-        $this->assertSame(
-            $expectedPrevious,
-            $exception->getPrevious() === null ? null : $exception->getPrevious()::class,
-        );
+        $this->assertNull($exception->getPrevious());
     }
 
-    public static function invalidBodyDataProvider(): array
+    public static function noObjectBodyDataProvider(): array
     {
         return [
-            'Malformed JSON' => [
-                '{broken',
-                'Invalid request body: malformed JSON (Syntax error)',
-                JsonException::class,
-            ],
-            'Only whitespace' => [
-                ' ',
-                'Invalid request body: malformed JSON (Syntax error)',
-                JsonException::class,
-            ],
-            'Form data' => [
-                'name=Walter&age=42',
-                'Invalid request body: malformed JSON (Syntax error)',
-                JsonException::class,
-            ],
             'String' => ['"text"', "Invalid request body: requires a JSON object, got 'string'"],
             'Integer' => ['42', "Invalid request body: requires a JSON object, got 'integer'"],
             'Boolean' => ['true', "Invalid request body: requires a JSON object, got 'boolean'"],
