@@ -8,6 +8,16 @@ framework:
     resource: "%kernel.project_dir%/tests/routing.yml"
     utf8: true
 
+security:
+  providers:
+    test_users:
+      memory: ~
+  firewalls:
+    main:
+      http_basic: ~
+  access_control:
+    - { path: ^/person/access-control$, roles: ROLE_ADMIN }
+
 services:
   _defaults:
     autowire: true

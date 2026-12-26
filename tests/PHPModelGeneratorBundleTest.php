@@ -76,6 +76,31 @@ class PHPModelGeneratorBundleTest extends WebTestCase
         $this->assertSame(400, $this->post('/person/', '{broken')->getStatusCode());
     }
 
+    public function testModelIsAvailableAsSubjectOfAccessChecks(): void
+    {
+        // The model must be created before the access checks, a deferred creation would hide it from the voter
+        $response = $this->post('/person/is-granted', '{"name": "Walter", "age": 42}');
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('Walter: 42', $response->getContent());
+
+        self::ensureKernelShutdown();
+        $response = $this->post('/person/is-granted', '{"name": "Jesse", "age": 42}');
+
+        $this->assertSame(401, $response->getStatusCode());
+
+        // Without a valid model there is no subject to check
+        self::ensureKernelShutdown();
+        $response = $this->post('/person/is-granted', '{"name": 0}');
+
+        $this->assertSame(400, $response->getStatusCode());
+    }
+
+    public function testAccessControlIsCheckedBeforeTheBodyIsValidated(): void
+    {
+        $this->assertSame(401, $this->post('/person/access-control', '{"name": 0}')->getStatusCode());
+    }
+
     public function testModelPassedToForwardedRequestIsNotReplacedByTheBody(): void
     {
         $response = $this->post('/person/forward', '{"name": "Walter", "age": 42}');

@@ -80,6 +80,18 @@ class ValidationExceptionListener
 }
 ```
 
+### Access checks ###
+
+The model is created before the access checks of the controller are executed. Consequently, it can be used as the subject of a check:
+
+```php
+#[Route('/person', methods: ['POST'])]
+#[IsGranted('PERSON_CREATE', subject: 'person')]
+public function create(Person $person): Response
+```
+
+A request with an invalid body is therefore answered with the status code 400 even if the access would have been denied. To reject such requests without validating the body, restrict the route with `access_control` in the security configuration, which is checked before the model is created.
+
 For a running example you can have a look into the demo application located in the tests of this library. It includes a JSON Schema (`tests/App/Schema/person.json`), the generation step (`tests/bootstrap.php`), an exception listener (`tests/App/Event/ExceptionListener.php`) and a controller utilizing the generated model (`tests/App/Controller/PersonController.php`).
 
 ## Upgrading from 2.x ##

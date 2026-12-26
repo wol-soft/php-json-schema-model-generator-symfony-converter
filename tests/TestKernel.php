@@ -6,6 +6,7 @@ namespace PHPModelGenerator\Bundle\Tests;
 
 use PHPModelGenerator\Bundle\PHPModelGeneratorBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
+use Symfony\Bundle\SecurityBundle\SecurityBundle;
 use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\HttpKernel\Kernel;
 
@@ -15,6 +16,7 @@ class TestKernel extends Kernel
     {
         return [
             new FrameworkBundle(),
+            new SecurityBundle(),
             new PHPModelGeneratorBundle(),
         ];
     }
