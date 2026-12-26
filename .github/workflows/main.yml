@@ -1,0 +1,99 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  coding-standard:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    name: Coding standard (PHPCS)
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: cs2pr
+
+      - name: Install dependencies
+        run: composer update --no-interaction
+
+      # The checked files and the rules are configured in phpcs.xml
+      - name: Check coding standard
+        run: ./vendor/bin/phpcs --standard=phpcs.xml --report-full --report-checkstyle=./phpcs-report.xml
+
+      - name: Annotate the pull request with the violations
+        if: ${{ failure() }}
+        run: cs2pr ./phpcs-report.xml
+
+  tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.4', '8.5', '8.6']
+        symfony: ['6.4', '7.4', '8.1', '8.2']
+        include:
+          - php: '8.5'
+            symfony: '8.2'
+            coverage: 'true'
+
+    name: PHP ${{ matrix.php }}, Symfony ${{ matrix.symfony }} tests
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Flex restricts all symfony components to SYMFONY_REQUIRE
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: ${{ matrix.coverage && 'xdebug' || 'none' }}
+          tools: flex
+
+      - name: Install dependencies
+        env:
+          SYMFONY_REQUIRE: ${{ matrix.symfony }}.*
+        run: composer update --no-interaction
+
+      - name: Check the installed symfony version
+        run: |
+          composer show symfony/http-kernel | grep -F 'versions : * v${{ matrix.symfony }}.'
+
+      # Run tests WITHOUT coverage on non-coverage matrix jobs
+      - name: Execute tests
+        if: ${{ !matrix.coverage }}
+        run: ./vendor/bin/phpunit --testdox
+
+      # Run tests WITH Clover coverage for the coverage job
+      - name: Execute tests with coverage (Clover)
+        if: ${{ matrix.coverage }}
+        env:
+          XDEBUG_MODE: coverage
+        run: ./vendor/bin/phpunit --coverage-clover=build/logs/clover.xml --testdox
+
+      - name: Upload coverage to Qlty
+        if: ${{ matrix.coverage }}
+        uses: qltysh/qlty-action/coverage@v2
+        with:
+          oidc: true
+          files: build/logs/clover.xml
+
+      - name: Upload the reports to coveralls.io
+        if: ${{ matrix.coverage }}
+        uses: coverallsapp/github-action@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          file: build/logs/clover.xml
+          format: clover
+          flag-name: Unit
+          allow-empty: false

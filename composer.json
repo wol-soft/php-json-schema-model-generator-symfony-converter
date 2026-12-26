@@ -2,7 +2,7 @@
     "name": "wol-soft/php-json-schema-model-generator-symfony-converter",
     "homepage": "https://github.com/wol-soft/php-json-schema-model-generator-symfony-converter",
     "description": "Provides a symfony converter for models generated with the wol-soft/php-json-schema-model-generator library",
-    "type": "library",
+    "type": "symfony-bundle",
     "license": "MIT",
     "authors": [
         {
@@ -11,21 +11,23 @@
         }
     ],
     "require": {
-        "symfony/http-kernel": "^4.4 | ^5.1",
-        "symfony/yaml": "^4.4 | ^5.1",
-        "sensio/framework-extra-bundle": "^4.4 | ^5.1",
+        "symfony/dependency-injection": "^6.4 || ^7.4 || ^8.1",
+        "symfony/http-foundation": "^6.4 || ^7.4 || ^8.1",
+        "symfony/http-kernel": "^6.4 || ^7.4 || ^8.1",
 
-        "wol-soft/php-json-schema-model-generator-production": "*",
+        "wol-soft/php-json-schema-model-generator-production": "dev-master",
 
-        "php": ">=7.2",
-        "ext-json": "*"
+        "php": ">=8.4"
     },
     "require-dev": {
-        "wol-soft/php-json-schema-model-generator": "> 0.13.0",
+        "wol-soft/php-json-schema-model-generator": "dev-master",
 
-        "phpunit/phpunit": "^8.5 | ^9.4",
-        "symfony/browser-kit": "^4.4 | ^5.1",
-        "symfony/error-handler": "^4.4 | ^5.1"
+        "phpunit/phpunit": "^13.0",
+        "squizlabs/php_codesniffer": "^4.0",
+        "symfony/browser-kit": "^6.4 || ^7.4 || ^8.1",
+        "symfony/framework-bundle": "^6.4 || ^7.4 || ^8.1",
+        "symfony/security-bundle": "^6.4 || ^7.4 || ^8.1",
+        "symfony/yaml": "^6.4 || ^7.4 || ^8.1"
     },
     "autoload": {
         "psr-4": {
